@@ -256,6 +256,34 @@ RTC：
 - 悔棋历史（含被吃棋子重建）；退出统一 `bridge.request_exit_game()`；
 - 修复兵/卒过河横走规则（`chess_z.gd`）；
 - 新增 `tools/test_xiangqi.gd`（19 项：棋盘/合法走子/非法走子/远端走子/悔棋/认输/规则单测）。
+## P15 = 中国象棋分层重构 + 己方棋子始终在下
+
+问题：`games/chinesechess/scripts/xiangqi.gd` 1200 行，规则、视图、网络、HUD 混在一起；
+本地执黑时黑方棋子显示在棋盘上方，与“己方在下”的直觉相反。
+
+重构后的目录：
+
+```text
+games/chinesechess/
+├── entry.tscn
+├── scenes/{board/cell.tscn, board/marker.tscn, pieces/*.tscn}
+└── scripts/
+    ├── chinese_chess_game.gd   # 控制器（GameBase2D 生命周期 + 流程编排）
+    ├── core/{chess_types, chess_rules, chess_game_state}.gd
+    ├── view/{chess_cell, chess_piece, chess_marker, chess_board_view}.gd
+    ├── net/chess_net.gd
+    └── ui/chess_hud.gd
+```
+
+要点：
+
+- 规则改成纯函数（`ChessRules` 只操作 `board[x][y]` 的 int 编码），可脱离场景单测；
+- 7 个棋子脚本合并为 1 个 `chess_piece.gd` + 场景里的 `piece_kind`，删掉重复的 `move()`；
+- `ChessBoardView.cell_position()` 统一坐标换算，`set_own_side(local_color)` 在执黑时翻转 180°，
+  棋子文字不旋转，己方始终在下；
+- 网络协议收进 `ChessNet`（含旧 protobuf 兼容解码），HUD 收进 `ChessHud`；
+- 新增 `tools/test_xiangqi.gd` 57 项：规则（马腿/象眼/炮架/照面/绝杀）、状态机、悔棋、
+  翻转朝向（含真实棋子节点坐标）、场景点击走子与认输结算。
 ## 验证记录
 
 各阶段门禁结果：

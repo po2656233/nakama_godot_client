@@ -265,6 +265,43 @@ RTC 入口：
 - 信令传输改用 **DirectMessage 频道**（`OnlineChat.send_rtc_signal`），
   大厅/房间/对局内都可呼，不依赖对局 match；
 - 等待房间 `waiting_room.gd` 增加 `[开麦/静音]` 与 `[开摄像头]` 快捷按钮。
+### 4.5 中国象棋的分层结构（复杂子游戏的参考写法）
+
+`games/chinesechess/` 不再把所有逻辑塞进一个 `xiangqi.gd`（原 1200 行），按职责拆成四层：
+
+```text
+entry.tscn                          # 场景：棋盘图层 + 光标 + 音频 + 结算层
+scripts/
+├── chinese_chess_game.gd           # 控制器（~380 行，class_name ChineseChessGame）：只做流程编排
+├── core/
+│   ├── chess_types.gd              # 常量、棋子编码（color*10+kind）、九宫/河界等判断
+│   ├── chess_rules.gd              # 纯规则内核：走法、蹩马腿、塞象眼、炮架、将帅照面、绝杀/困毙
+│   └── chess_game_state.gd         # 对局状态：选子、走子、回合、历史、悔棋、胜负
+├── view/
+│   ├── chess_cell.gd               # 交叉点（可点击）
+│   ├── chess_piece.gd              # 棋子外观（一个脚本 + piece_kind 覆盖 7 种棋子）
+│   ├── chess_marker.gd             # 当前操作方光标
+│   └── chess_board_view.gd         # 棋盘视图：坐标换算、翻转、增删/移动棋子
+├── net/chess_net.gd                # 协议码与收发（含旧版 protobuf 兼容解码）
+└── ui/chess_hud.gd                 # 认输/求和/悔棋按钮、回合与倒计时、结算层、确认弹窗
+```
+
+关键约定：
+
+- **己方棋子始终在下方**：`ChessBoardView.cell_position()` 是唯一的坐标换算处，
+  `set_own_side(local_color)` 在本地执黑时把棋盘映射 180°（`x -> 8-x`、`y -> 9-y`），
+  棋子贴图本身不旋转，所以棋子文字仍然正向可读；红方视角不翻转。
+- **规则与显示分离**：`core/` 里没有任何节点依赖，单测可以只 `new()` 状态机就跑完整对局。
+- **一个事件只走一条链路**：点击 → 状态机判定 → 视图刷新 → 网络广播 → HUD 提示，
+  控制器里不出现“边判断边改节点”的混合代码。
+
+验证：`godot --headless --path . --script res://tools/test_xiangqi.gd`
+（57 项：规则、状态机、翻转朝向、真实棋子节点位置、场景集成）。
+
+实际渲染（632x563 窗口，左侧执红、右侧执黑，双方将帅始终位于己方底部）：
+
+![执红视角](images/chess_red.png)
+![执黑视角](images/chess_black.png)
 ## 5. 异步调用规范
 
 Godot 4.7 中，动态调用异步函数必须等待返回值本身：
@@ -343,8 +380,9 @@ $g = 'C:\Users\po265\Desktop\Godot_v4.7.2-stable_win64.exe'
 
 - `addons/`、`gdprotobuf/` 为第三方/生成代码，未重构；仓库只保留实际使用的 6 个插件
   （Nakama、protobuf、snopek-state-machine、transitions、virtual_joystick、gddragonbones）。
-- 子游戏内部玩法（fishgame / tetris / chinesechess / mahjong_matching）只保证入口与桥接兼容，
+- 子游戏内部玩法（fishgame / tetris / mahjong_matching）只保证入口与桥接兼容，
   内部玩法未逐行重写；fishgame 的多人同步仍以 Nakama match 状态为主，通过 `GameHostBridge` 转发。
+  chinesechess 已完成分层重构（见 4.5），可作为“复杂子游戏拆分”的参考实现。
 - 下载游戏目前仍解压到 `res://games/<key>/`，导出包中 `res://` 只读，正式发布前应迁移到
   `user://` + PCK（`GameRegistry` 已支持扫描 `user://games`）。
 - `refs_baseline.json` 里有 8 处历史悬空引用（`res://icons/*.png`、`res://scenes/main_game.tscn`、

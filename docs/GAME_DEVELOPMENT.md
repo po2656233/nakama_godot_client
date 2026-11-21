@@ -119,6 +119,10 @@ Global.SceneRouter.prepare_chat_invite("space_run", room_id)
 不要用 `get_tree().change_scene_to_file()` 或 `GameLauncher.start_game()` 直接切游戏，
 否则不会记录导航来源、不会注入桥、也不会按来源回退。
 
+> 复杂玩法（规则多、需要联机同步、有独立 HUD）建议再拆一层，参考
+> `games/chinesechess/`：`core/`（纯规则+状态机，不依赖节点）、`view/`（棋盘与棋子显示）、
+> `net/`（协议收发）、`ui/`（HUD），根脚本只做流程编排。目录说明见
+> [ARCHITECTURE.md](ARCHITECTURE.md) 4.5。
 ## 4. 生命周期与回退
 
 ```text
