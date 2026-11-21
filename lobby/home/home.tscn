@@ -377,7 +377,7 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_oulow")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_2180j")
 theme_override_styles/hover = SubResource("StyleBoxFlat_fluuk")
 theme_override_styles/focus = SubResource("StyleBoxFlat_84rx4")
-text = "荣誉榜"
+text = "资讯"
 flat = true
 
 [node name="btn_ranklist" type="Button" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/HBoxContainer" unique_id=1391246026]
@@ -408,7 +408,7 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_oulow")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_2180j")
 theme_override_styles/hover = SubResource("StyleBoxFlat_fluuk")
 theme_override_styles/focus = SubResource("StyleBoxFlat_84rx4")
-text = "我的奋斗"
+text = "荣誉榜"
 
 [node name="btn_mygoods" type="Button" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/HBoxContainer" unique_id=1451254431]
 custom_minimum_size = Vector2(100, 60)
@@ -424,7 +424,7 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_oulow")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_2180j")
 theme_override_styles/hover = SubResource("StyleBoxFlat_fluuk")
 theme_override_styles/focus = SubResource("StyleBoxFlat_84rx4")
-text = "我的物品"
+text = "物品库"
 
 [node name="btn_rechange" type="Button" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/HBoxContainer" unique_id=1177166321]
 custom_minimum_size = Vector2(80, 60)

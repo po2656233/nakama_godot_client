@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://csa61knpia264"]
 
-[ext_resource type="Texture2D" path="res://sprites/daojishi/daojishitongyong_tex.png" id="1_nlm4m"]
+[ext_resource type="Texture2D" uid="uid://crljx2n885xbp" path="res://sprites/daojishi/daojishitongyong_tex.png" id="1_nlm4m"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_lpj6l"]
 blend_mode = 1
@@ -228,30 +228,35 @@ length = 16.0
 bone_angle = 0.0
 
 [node name="0124_00" type="Bone2D" parent="Skeleton2D/root/zzz" unique_id=1187457549]
+scale = Vector2(0.75497335, 0.75497335)
 rest = Transform2D(1, 0, 0, 1, 0, 0)
 auto_calculate_length_and_angle = false
 length = 16.0
 bone_angle = 0.0
 
 [node name="0124_00_d0" type="Sprite2D" parent="Skeleton2D/root/zzz/0124_00" unique_id=1993563105]
+modulate = Color(1, 1, 1, 0.9838721)
 material = SubResource("CanvasItemMaterial_lpj6l")
 position = Vector2(-0.43, -3.38)
 texture = SubResource("AtlasTexture_g123d")
 
 [node name="0124_0" type="Bone2D" parent="Skeleton2D/root/zzz" unique_id=858325832]
-rotation = -0.44488442
+rotation = -0.4448844
+scale = Vector2(1.3925986, 1.3925986)
 rest = Transform2D(0.9026604, -0.43035355, 0.43035355, 0.9026604, 0, 0)
 auto_calculate_length_and_angle = false
 length = 16.0
 bone_angle = 0.0
 
 [node name="0124_0_d0" type="Sprite2D" parent="Skeleton2D/root/zzz/0124_0" unique_id=382613987]
+modulate = Color(1, 1, 1, 0.9838721)
 material = SubResource("CanvasItemMaterial_thwi6")
 position = Vector2(-0.43, -3.38)
 texture = SubResource("AtlasTexture_il0xd")
 
 [node name="xian" type="Bone2D" parent="Skeleton2D/root/zzz" unique_id=1450253628]
-position = Vector2(170, -1.23)
+position = Vector2(-83.62912, -1.23)
+scale = Vector2(0.25403202, 1)
 rest = Transform2D(1, 0, 0, 1, 170, -1.23)
 auto_calculate_length_and_angle = false
 length = 16.0
@@ -264,8 +269,9 @@ scale = Vector2(2, 2)
 texture = SubResource("AtlasTexture_t4hx8")
 
 [node name="xian2" type="Bone2D" parent="Skeleton2D/root/zzz" unique_id=898894676]
-position = Vector2(-170, -1.23)
-scale = Vector2(-1, 1)
+position = Vector2(83.62912, -1.23)
+rotation = -3.1415927
+scale = Vector2(0.25403202, -1)
 rest = Transform2D(-1, 0, 0, 1, -170, -1.23)
 auto_calculate_length_and_angle = false
 length = 16.0

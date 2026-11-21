@@ -18,15 +18,17 @@ var board: Array = []
 ## 轮到哪一方走棋
 var turn: int = ChessTypes.RED
 ## 当前选中的格子；(-1, -1) 表示未选中
-var selected := Vector2i(-1, -1)
+var selected: Vector2i = Vector2i(-1, -1)
 ## 对局是否结束
-var is_over := false
+var is_over: bool = false
 ## 赢家：ChessTypes.RED / BLACK / DRAW / NO_WINNER
 var winner: int = ChessTypes.NO_WINNER
 ## 最近一次走子后的状态："", "check", "checkmate", "stalemate"
-var status := ""
+var status: String = ""
 ## 走子历史，用于悔棋与网络补偿
 var history: Array[Dictionary] = []
+## 最后一步（{"from": Vector2i, "to": Vector2i}），用于同步/重连后高亮
+var last_move: Dictionary = {}
 
 func _init() -> void:
 	reset()
@@ -39,6 +41,7 @@ func reset() -> void:
 	winner = ChessTypes.NO_WINNER
 	status = ""
 	history.clear()
+	last_move = {}
 
 func piece_at(cell: Vector2i) -> int:
 	return ChessRules.piece_at(board, cell)
@@ -90,6 +93,7 @@ func try_move(from: Vector2i, to: Vector2i) -> Dictionary:
 		"captured": captured,
 		"color": color,
 	})
+	last_move = {"from": from, "to": to}
 	selected = Vector2i(-1, -1)
 	turn = ChessTypes.opposite(color)
 	_refresh_status()
@@ -111,7 +115,51 @@ func undo() -> bool:
 	is_over = false
 	winner = ChessTypes.NO_WINNER
 	status = ""
+	if history.is_empty():
+		last_move = {}
+	else:
+		var previous: Dictionary = history.back()
+		last_move = {"from": previous["from"], "to": previous["to"]}
 	return true
+
+## 用服务端下发的棋盘整盘覆盖（同步 / 悔棋 / 重连）。
+## cells: [{"x":int,"y":int,"p":int}]，p 为 ChineseChessPiece 枚举值。
+func apply_snapshot(cells: Array, p_turn: int, p_status: String = "") -> void:
+	board = ChessRules.empty_board()
+	for item in cells:
+		if typeof(item) != TYPE_DICTIONARY:
+			continue
+		var x := int(item.get("x", -1))
+		var y := int(item.get("y", -1))
+		if x < 0 or x >= ChessTypes.BOARD_WIDTH or y < 0 or y >= ChessTypes.BOARD_HEIGHT:
+			continue
+		board[x][y] = ChessTypes.from_proto_piece(int(item.get("p", 0)))
+	set_turn(p_turn)
+	selected = Vector2i(-1, -1)
+	is_over = false
+	winner = ChessTypes.NO_WINNER
+	status = p_status
+	history.clear()
+	last_move = {}
+
+## 设置最后一步（同步包里解析出来后调用），传空字典表示清空。
+func set_last_move(from_cell: Vector2i, to_cell: Vector2i) -> void:
+	if from_cell.x < 0 or to_cell.x < 0:
+		last_move = {}
+		return
+	last_move = {"from": from_cell, "to": to_cell}
+
+## 只切换行棋方（服务端回合通知用）。
+func set_turn(color: int) -> void:
+	if color == ChessTypes.RED or color == ChessTypes.BLACK:
+		turn = color
+
+## 服务端已判定胜负时同步本地状态。
+func apply_result(p_winner: int, p_status: String = "") -> void:
+	is_over = true
+	winner = p_winner
+	status = p_status
+	selected = Vector2i(-1, -1)
 
 ## 认输 / 和棋等外部结算入口。
 func end_game(p_winner: int) -> void:

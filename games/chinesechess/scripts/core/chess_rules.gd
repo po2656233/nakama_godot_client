@@ -9,14 +9,19 @@ extends RefCounted
 ##   is_legal         —— 伪合法 + 走完后自己不被将军、将帅不照面
 ##   is_in_check / kings_facing / has_any_legal_move —— 供状态判定使用
 
-## 初始局面：黑方在上（y=0..4），红方在下（y=7..9）。
-static func initial_board() -> Array:
+## 空格棋盘（board[x][y] = 0）。
+static func empty_board() -> Array:
 	var board: Array = []
 	for x in ChessTypes.BOARD_WIDTH:
 		var column: Array = []
 		column.resize(ChessTypes.BOARD_HEIGHT)
 		column.fill(0)
 		board.append(column)
+	return board
+
+## 初始局面：黑方在上（y=0..4），红方在下（y=7..9）。
+static func initial_board() -> Array:
+	var board: Array = empty_board()
 
 	var back_rank := [
 		ChessTypes.Kind.ROOK, ChessTypes.Kind.HORSE, ChessTypes.Kind.ELEPHANT,
@@ -85,6 +90,20 @@ static func is_legal(board: Array, from: Vector2i, to: Vector2i) -> bool:
 	var ok := not is_in_check(board, color) and not kings_facing(board)
 	revert(board, from, to, captured)
 	return ok
+
+## from 上棋子的全部合法落点（已过滤送将/照面），用于本地高亮与服务端提示兜底。
+static func legal_moves(board: Array, from: Vector2i) -> Array:
+	var result: Array = []
+	if piece_at(board, from) == 0:
+		return result
+	for x in ChessTypes.BOARD_WIDTH:
+		for y in ChessTypes.BOARD_HEIGHT:
+			var to := Vector2i(x, y)
+			if to == from:
+				continue
+			if is_legal(board, from, to):
+				result.append(to)
+	return result
 
 ## 走子：返回被吃掉的棋子（0 表示空格）。
 static func apply(board: Array, from: Vector2i, to: Vector2i) -> int:

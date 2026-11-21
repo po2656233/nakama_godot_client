@@ -116,6 +116,7 @@ func _apply_layout() -> void:
 # ---------------------------------------------------------------------
 
 ## 按棋盘数据重建棋子外观（用于初始化、悔棋、远端同步后的纠偏）。
+## board[x][y] = 本地编码
 func sync_pieces(board: Array) -> void:
 	if _piece_layer == null:
 		return
@@ -134,6 +135,35 @@ func sync_pieces(board: Array) -> void:
 				_pieces[x][y] = node
 			node.apply_piece(piece_code)
 			node.position = cell_position(Vector2i(x, y))
+
+## 服务端下发的全量同步：cells 为 [{"x":int,"y":int,"p":int}]（p 为 ChineseChessPiece 枚举）。
+func apply_server_snapshot(cells: Array) -> void:
+	if _piece_layer == null:
+		return
+	# 先清空
+	for x in _pieces.size():
+		for y in (_pieces[x] as Array).size():
+			var node: ChessPiece = _pieces[x][y]
+			if node != null and is_instance_valid(node):
+				node.queue_free()
+			_pieces[x][y] = null
+	# 再重建
+	for item in cells:
+		if typeof(item) != TYPE_DICTIONARY:
+			continue
+		var x := int(item.get("x", -1))
+		var y := int(item.get("y", -1))
+		if x < 0 or x >= ChessTypes.BOARD_WIDTH or y < 0 or y >= ChessTypes.BOARD_HEIGHT:
+			continue
+		var proto_piece := int(item.get("p", 0))
+		if proto_piece == 0:
+			continue
+		var local_piece := ChessTypes.from_proto_piece(proto_piece)
+		var node: ChessPiece = _create_piece(local_piece)
+		_piece_layer.add_child(node)
+		_pieces[x][y] = node
+		node.apply_piece(local_piece)
+		node.position = cell_position(Vector2i(x, y))
 
 ## 走子动画：把棋子从 from 移到 to，并移除被吃掉的棋子。
 func move_piece(from: Vector2i, to: Vector2i, animate: bool = true) -> void:

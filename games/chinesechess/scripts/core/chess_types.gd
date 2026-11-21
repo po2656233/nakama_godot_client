@@ -103,3 +103,71 @@ static func color_name(color: int) -> String:
 	if color == BLACK:
 		return "黑方"
 	return "双方"
+
+# ---------------------------------------------------------------------
+# 网络协议映射（与服务端 protocol/game/chineseChess.proto 对齐）
+#
+# 服务端 ChineseChessPiece 枚举：
+#   0 空；1..7 红方（帅 仕 相 马 车 炮 兵）；8..14 黑方（将 士 象 马 车 炮 卒）
+# 本地编码是 color * 10 + kind，两者不能混用，统一在这里转换。
+# ---------------------------------------------------------------------
+
+## 服务端棋子编码 -> 本地编码（0 或非法值返回 0）。
+static func from_proto_piece(proto: int) -> int:
+	match proto:
+		1:
+			return make_piece(RED, Kind.KING)
+		2:
+			return make_piece(RED, Kind.ADVISOR)
+		3:
+			return make_piece(RED, Kind.ELEPHANT)
+		4:
+			return make_piece(RED, Kind.HORSE)
+		5:
+			return make_piece(RED, Kind.ROOK)
+		6:
+			return make_piece(RED, Kind.CANNON)
+		7:
+			return make_piece(RED, Kind.PAWN)
+		8:
+			return make_piece(BLACK, Kind.KING)
+		9:
+			return make_piece(BLACK, Kind.ADVISOR)
+		10:
+			return make_piece(BLACK, Kind.ELEPHANT)
+		11:
+			return make_piece(BLACK, Kind.HORSE)
+		12:
+			return make_piece(BLACK, Kind.ROOK)
+		13:
+			return make_piece(BLACK, Kind.CANNON)
+		14:
+			return make_piece(BLACK, Kind.PAWN)
+	return 0
+
+## 本地编码 -> 服务端棋子编码（0 或非法值返回 0）。
+static func to_proto_piece(piece: int) -> int:
+	if piece == 0:
+		return 0
+	var color := color_of(piece)
+	var kind := kind_of(piece)
+	if color < 0 or kind <= Kind.NONE:
+		return 0
+	return kind + (0 if color == RED else 7)
+
+## 阵营 -> 协议字符串（"red" / "black"）。
+static func color_tag(color: int) -> String:
+	if color == RED:
+		return "red"
+	if color == BLACK:
+		return "black"
+	return ""
+
+## 协议字符串 -> 阵营（无法识别返回 -1）。
+static func color_from_tag(tag: Variant) -> int:
+	var text := str(tag).to_lower()
+	if text == "red":
+		return RED
+	if text == "black":
+		return BLACK
+	return -1

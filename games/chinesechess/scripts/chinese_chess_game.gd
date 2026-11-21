@@ -79,7 +79,6 @@ func on_game_destroy() -> void:
 	for player in [_sfx_place, _sfx_capture, _sfx_error, _sfx_check]:
 		if player != null:
 			player.stop()
-			# 释放音频流引用，避免退出时 AudioServer 仍持有 MP3 播放对象
 			player.stream = null
 	super.on_game_destroy()
 
@@ -130,9 +129,8 @@ func _refresh_marker() -> void:
 		return
 	if _state.selected.x >= 0:
 		_view.show_selection(_state.selected, _state.turn)
-	elif not _state.history.is_empty():
-		var last: Dictionary = _state.history.back()
-		_view.show_selection(last["to"], _state.turn)
+	elif not _state.last_move.is_empty():
+		_view.show_selection(_state.last_move["to"], _state.turn)
 	else:
 		_view.hide_selection()
 
@@ -347,6 +345,19 @@ func _handle_network(op_code: int, payload: Variant) -> void:
 				str(end_packet.get("reason", "对局结束")))
 		ChessNet.Op.GAME_START:
 			_apply_game_start(payload)
+		ChessNet.Op.TURN:
+			_apply_turn_notice(payload)
+		ChessNet.Op.CHECK:
+			_apply_check_notice(payload)
+		ChessNet.Op.SYNC:
+			_apply_sync(payload)
+		ChessNet.Op.PLAYER_JOIN:
+			_toast("%s 加入对局" % str(payload.get("name", payload.get("userID", "玩家"))))
+		ChessNet.Op.PLAYER_LEAVE:
+			_toast("%s 离开对局" % str(payload.get("name", payload.get("userID", "玩家"))))
+		ChessNet.Op.ERROR:
+			var err := _as_dictionary(payload)
+			_toast(str(err.get("message", "未知错误")))
 		_:
 			pass
 
@@ -378,8 +389,7 @@ func _on_undo_answered(accepted: bool) -> void:
 	else:
 		_net.send_undo_reject()
 
-## 服务端开局包：{"redPlayer": id, "gameState": {"current_turn": 0|1}}。
-## 据此确认本地执子颜色，并同步“该谁先走”。
+## 服务端开局包：{"t":"start","redPlayer":id,"blackPlayer":id,"turn":"red",...}
 func _apply_game_start(payload: Variant) -> void:
 	var packet := _as_dictionary(payload)
 	if packet.is_empty():
@@ -388,7 +398,6 @@ func _apply_game_start(payload: Variant) -> void:
 	if not red_player.is_empty() and _local_color >= 0:
 		_local_color = ChessTypes.RED if _net.my_id() == red_player else ChessTypes.BLACK
 		_hotseat = false
-	# 服务端可能指定先手（默认红先）
 	var game_state: Variant = packet.get("gameState", null)
 	if game_state is Dictionary:
 		var current_turn := int((game_state as Dictionary).get("current_turn", ChessTypes.RED))
@@ -399,6 +408,59 @@ func _apply_game_start(payload: Variant) -> void:
 	_update_status_text()
 	if not _hotseat:
 		_toast("我方执%s" % ChessTypes.color_name(_local_color))
+
+## 回合切换通知：{"t":"turn","turn":"black","turnUserID":"...","prevTurn":"red",...}
+func _apply_turn_notice(payload: Variant) -> void:
+	var packet := _as_dictionary(payload)
+	if packet.is_empty():
+		return
+	var turn_str := str(packet.get("turn", ""))
+	var new_turn := ChessTypes.color_from_tag(turn_str)
+	if new_turn == -1:
+		return
+	_state.turn = new_turn
+	# 服务端还会发走子包 + 回合包，最后一步在走子包里处理了棋盘变化
+	# 这里只需同步回合与 UI
+	_kick_turn_timer()
+	_update_status_text()
+	_refresh_marker()
+
+## 将军提示：{"t":"check","side":"black",...}
+func _apply_check_notice(payload: Variant) -> void:
+	var packet := _as_dictionary(payload)
+	if packet.is_empty():
+		return
+	var side_str := str(packet.get("side", ""))
+	var side := ChessTypes.color_from_tag(side_str)
+	if side == -1:
+		return
+	_play(_sfx_check)
+	_toast("%s被将军" % ChessTypes.color_name(side))
+
+## 全量同步：重连 / 悔棋成功后整盘纠偏
+## payload: {"t":"sync","board":[{"x":0,"y":0,"p":5},...],"turn":"red",...}
+func _apply_sync(payload: Variant) -> void:
+	var packet := _as_dictionary(payload)
+	if packet.is_empty():
+		return
+	var cells: Array = packet.get("board", [])
+	var turn_str := str(packet.get("turn", ""))
+	var status := str(packet.get("status", "playing"))
+	var last_move_dict: Dictionary = packet.get("lastMove", {})
+	var from_cell := Vector2i(-1, -1)
+	var to_cell := Vector2i(-1, -1)
+	if last_move_dict is Dictionary:
+		var from_dict: Dictionary = last_move_dict.get("from", {})
+		var to_dict: Dictionary = last_move_dict.get("to", {})
+		from_cell = ChessNet.parse_cell(from_dict)
+		to_cell = ChessNet.parse_cell(to_dict)
+	_state.apply_snapshot(cells, ChessTypes.color_from_tag(turn_str), status)
+	if from_cell.x >= 0 and to_cell.x >= 0:
+		_state.set_last_move(from_cell, to_cell)
+	_apply_orientation()
+	_refresh_board()
+	_update_status_text()
+	_kick_turn_timer()
 
 func _as_dictionary(payload: Variant) -> Dictionary:
 	if payload is Dictionary:
