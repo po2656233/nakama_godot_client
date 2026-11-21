@@ -282,8 +282,8 @@ games/chinesechess/
 - `ChessBoardView.cell_position()` 统一坐标换算，`set_own_side(local_color)` 在执黑时翻转 180°，
   棋子文字不旋转，己方始终在下；
 - 网络协议收进 `ChessNet`（含旧 protobuf 兼容解码），HUD 收进 `ChessHud`；
-- 新增 `tools/test_xiangqi.gd` 57 项：规则（马腿/象眼/炮架/照面/绝杀）、状态机、悔棋、
-  翻转朝向（含真实棋子节点坐标）、场景点击走子与认输结算。
+- 新增 `tools/test_xiangqi.gd` 60 项：规则（马腿/象眼/炮架/照面/绝杀）、状态机、悔棋、
+  翻转朝向（含真实棋子节点坐标）、远端走子、场景点击走子与认输结算。
 ## 验证记录
 
 各阶段门禁结果：
