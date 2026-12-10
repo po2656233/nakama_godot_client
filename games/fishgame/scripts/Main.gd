@@ -80,7 +80,9 @@ func _on_UILayer_back_button() -> void:
 		ui_layer.show_screen("MatchScreen")
 
 func _on_ReadyScreen_ready_pressed() -> void:
-	GameHostBridge.current.custom_rpc_sync(self, "player_ready", [GameHostBridge.current.get_my_session_id()])
+	# 服务端权威模式：通过 GameHostBridge.set_ready_status 发送准备上行
+	# （内部发送 {"t":"ready","v":true} JSON，服务端 Waiting() 的 ParseReadyRequest 解析）
+	GameHostBridge.current.set_ready_status(true)
 
 #####
 # OnlineMatch callbacks
