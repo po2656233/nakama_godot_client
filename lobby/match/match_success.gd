@@ -3,7 +3,7 @@ extends Window
 @export var countdown: int = 20
 @export var gamename: String = ""
 
-@onready var grid_container = $Panel/VBoxContainer/GridContainer
+@onready var grid_container = $Panel/VBoxContainer/ScrollContainer/GridContainer
 @onready var timer_label = $Panel/VBoxContainer/HBoxContainer/TimerLabel
 @onready var ready_label = $Panel/VBoxContainer/HBoxContainer/ReadyLabel
 @onready var accept_button = $Panel/VBoxContainer/ButtonContainer/AcceptButton
@@ -45,7 +45,7 @@ func setup_player_icons():
 	for i in range(player_total):
 		var icon = TextureRect.new()
 		icon.texture = png
-		icon.custom_minimum_size = Vector2(100, 100)
+		icon.custom_minimum_size = Vector2(80, 80)
 		icon.expand_mode = TextureRect.EXPAND_FIT_WIDTH
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.modulate = Color(0.5, 0.5, 0.6) # Gray color
@@ -133,6 +133,7 @@ func _on_timer_timeout():
 	elif timer_value == -1:
 		Global.SignalMgr.CancleGameSIG.emit(game_id)
 		_on_decline_pressed()
+		Global.SignalMgr.MatchSuccessFailedMusicSIG.emit()
 	pass
 
 

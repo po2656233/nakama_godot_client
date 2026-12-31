@@ -103,17 +103,22 @@ text = "进入游戏倒计时: 00 秒   "
 fit_content = true
 autowrap_mode = 0
 
-[node name="GridContainer" type="GridContainer" parent="Panel/VBoxContainer" unique_id=465756784]
+[node name="ScrollContainer" type="ScrollContainer" parent="Panel/VBoxContainer" unique_id=1206318841]
 layout_mode = 2
-size_flags_horizontal = 4
-size_flags_vertical = 3
+size_flags_horizontal = 17
+size_flags_vertical = 19
+
+[node name="GridContainer" type="GridContainer" parent="Panel/VBoxContainer/ScrollContainer" unique_id=465756784]
+layout_mode = 2
+size_flags_horizontal = 22
+size_flags_vertical = 22
 theme_override_constants/h_separation = 10
 theme_override_constants/v_separation = 10
 columns = 5
 
 [node name="ButtonContainer" type="HBoxContainer" parent="Panel/VBoxContainer" unique_id=1647234902]
 layout_mode = 2
-size_flags_vertical = 10
+size_flags_vertical = 3
 theme_override_constants/separation = 20
 alignment = 1
 
@@ -151,4 +156,5 @@ flat = true
 icon_alignment = 1
 
 [node name="empty" type="Panel" parent="Panel/VBoxContainer" unique_id=1331533071]
+visible = false
 layout_mode = 2
